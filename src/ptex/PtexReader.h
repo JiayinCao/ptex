@@ -642,7 +642,7 @@ protected:
         virtual const char* lastError() { return strerror(errno); }
     };
 
-    Mutex readlock;
+    PTexMutex readlock;
     DefaultInputHandler _defaultIo;   // Default IO handler
     PtexInputHandler* _io;            // IO handler
     PtexErrorHandler* _err;           // Error handler

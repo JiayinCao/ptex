@@ -36,7 +36,17 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
 */
 
+#include "PtexPlatform.h"
+
+#ifdef PTEX_CUSTOM_MUTEX_HEADER
+#include PTEX_CUSTOM_MUTEX_HEADER
+#endif
+
 PTEX_NAMESPACE_BEGIN
+
+#ifndef PTEX_CUSTOM_MUTEX_HEADER
+using PTexMutex = Mutex;
+#endif
 
  /** Automatically acquire and release lock within enclosing scope. */
 template <class T>
@@ -48,7 +58,7 @@ private:
     T& _m;
 };
 
-typedef AutoLock<Mutex> AutoMutex;
+typedef AutoLock<PTexMutex> AutoMutex;
 typedef AutoLock<SpinLock> AutoSpin;
 
 PTEX_NAMESPACE_END
