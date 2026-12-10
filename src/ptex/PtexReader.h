@@ -546,6 +546,12 @@ public:
 
 
 protected:
+    void reportError(const char* message)
+    {
+        if (_err) _err->reportError(message);
+        else std::cerr << message;
+    }
+
     void setError(const char* error, bool ioError = false)
     {
         std::string msg = error;
@@ -556,8 +562,7 @@ protected:
             msg += _io->lastError();
             msg += "\n";
         }
-        if (_err) _err->reportError(msg.c_str());
-        else std::cerr << msg;
+        reportError(msg.c_str());
         _ok = 0;
     }
 

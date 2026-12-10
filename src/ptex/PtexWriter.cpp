@@ -100,7 +100,7 @@ namespace {
 PtexWriter* PtexWriter::open(const char* path,
                              Ptex::MeshType mt, Ptex::DataType dt,
                              int nchannels, int alphachan, int nfaces,
-                             Ptex::String& error, bool genmipmaps)
+                             Ptex::String& error, bool genmipmaps, PtexErrorHandler* errorHandler)
 {
     if (!checkFormat(mt, dt, nchannels, alphachan, error))
         return 0;
@@ -108,6 +108,7 @@ PtexWriter* PtexWriter::open(const char* path,
     PtexMainWriter* w = new PtexMainWriter(path, 0,
                                            mt, dt, nchannels, alphachan, nfaces,
                                            genmipmaps);
+    w->setErrorHandler(errorHandler);
     if (!w->ok(error)) {
         w->release();
         return 0;
@@ -119,7 +120,7 @@ PtexWriter* PtexWriter::open(const char* path,
 PtexWriter* PtexWriter::edit(const char* path,
                              Ptex::MeshType mt, Ptex::DataType dt,
                              int nchannels, int alphachan, int nfaces,
-                             Ptex::String& error, bool genmipmaps)
+                             Ptex::String& error, bool genmipmaps, PtexErrorHandler* errorHandler)
 {
     if (!checkFormat(mt, dt, nchannels, alphachan, error))
         return 0;
@@ -156,6 +157,7 @@ PtexWriter* PtexWriter::edit(const char* path,
     PtexMainWriter* w = new PtexMainWriter(path, tex, mt, dt, nchannels, alphachan,
                                            nfaces, genmipmaps);
 
+    w->setErrorHandler(errorHandler);
     if (!w->ok(error)) {
         w->release();
         return 0;
@@ -183,8 +185,10 @@ void PtexMainWriter::release()
 {
     Ptex::String error;
     // close writer if app didn't, and report error if any
-    if (!close(error))
-        std::cerr << error.c_str() << std::endl;
+    if (!_closed && !close(error)) {
+        if (_errorHandler) _errorHandler->reportError(error.c_str());
+        else std::cerr << error.c_str() << std::endl;
+    }
     delete this;
 }
 
@@ -590,6 +594,7 @@ PtexMainWriter::~PtexMainWriter()
 
 bool PtexMainWriter::close(Ptex::String& error)
 {
+    if (_closed) return ok(error);
     if (_ok) finish();
     if (_reader) {
         if (!_reader->ok()) {
@@ -606,8 +611,8 @@ bool PtexMainWriter::close(Ptex::String& error)
             unlink(_newpath.c_str());
         }
     }
-    if (!_ok) getError(error);
-    return _ok;
+    _closed = true;
+    return ok(error);
 }
 
 bool PtexMainWriter::writeFace(int faceid, const FaceInfo& f, const void* data, int stride)

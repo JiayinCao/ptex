@@ -816,17 +816,17 @@ PtexFaceData* PtexReader::getData(int faceid, Res res)
     size_t newMemUsed = 0;
 
     if (res.ulog2 < 0 || res.vlog2 < 0) {
-        std::cerr << "PtexReader::getData - reductions below 1 pixel not supported" << std::endl;
+        reportError("PtexReader::getData - reductions below 1 pixel not supported\n");
         newface = errorData();
     }
     else if (redu < 0 || redv < 0) {
-        std::cerr << "PtexReader::getData - enlargements not supported" << std::endl;
+        reportError("PtexReader::getData - enlargements not supported\n");
         newface = errorData();
     }
     else if (_header.meshtype == mt_triangle)
     {
         if (redu != redv) {
-            std::cerr << "PtexReader::getData - anisotropic reductions not supported for triangle mesh" << std::endl;
+            reportError("PtexReader::getData - anisotropic reductions not supported for triangle mesh\n");
             newface = errorData();
         }
         else {

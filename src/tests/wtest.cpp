@@ -140,7 +140,7 @@ int main(int /*argc*/, char** /*argv*/)
         std::cerr << error.c_str() << std::endl;
         return 1;
     }
-    w->release();
+    PtexWriter* closedWriter = w;
     if (!checkMeta("test.ptx", sval, dvals, ndvals, ivals, nivals, xval))
         return 1;
 
@@ -150,11 +150,14 @@ int main(int /*argc*/, char** /*argv*/)
     dvals[2] = 0;
     writeMeta(w, sval, dvals, ndvals, 0, 0, 0);
 
-    if (!w->close(error)) {
+    w->release(); // implicitly close the edited file
+
+    // Closing or releasing the original writer must not overwrite the edit.
+    if (!closedWriter->close(error)) {
         std::cerr << error.c_str() << std::endl;
         return 1;
     }
-    w->release();
+    closedWriter->release();
     if (!checkMeta("test.ptx", sval, dvals, ndvals, ivals, nivals, xval))
         return 1;
 
@@ -174,6 +177,24 @@ int main(int /*argc*/, char** /*argv*/)
     if (!checkMeta("test.ptx", sval, dvals, ndvals, ivals, nivals, xval))
         return 1;
     free(dvals);
+
+    // test.ptx is a file, so neither writer can create this child path.
+    struct ErrorCapture : PtexErrorHandler {
+        std::string message;
+        int calls = 0;
+        void reportError(const char* error) override { message = error; ++calls; }
+    } errors;
+    const char* badPath = "test.ptx/child.ptx";
+    for (bool explicitClose : {true, false}) {
+        PtexPtr<PtexWriter> writer(PtexWriter::open(badPath, Ptex::mt_quad, dt, nchan,
+                                                    alpha, 1, error, false, &errors));
+        if (!writer || !writer->writeConstantFace(0, Ptex::FaceInfo(), ivals)) return 1;
+        if (explicitClose && (writer->close(error) || error.empty())) return 1;
+    }
+    if (errors.calls != 1 || errors.message != error.c_str()) {
+        std::cerr << "Expected only implicit close to report the write failure" << std::endl;
+        return 1;
+    }
 
     return 0;
 }

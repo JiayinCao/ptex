@@ -831,12 +831,14 @@ class PtexWriter {
         @param nfaces Number of faces in mesh.
         @param error String containing error message if open failed.
         @param genmipmaps Specify true if mipmaps should be generated.
+        @param errorHandler Optional handler for implicit close failures. It must outlive the writer.
      */
     PTEXAPI
     static PtexWriter* open(const char* path,
                             Ptex::MeshType mt, Ptex::DataType dt,
                             int nchannels, int alphachan, int nfaces,
-                            Ptex::String& error, bool genmipmaps=true);
+                            Ptex::String& error, bool genmipmaps=true,
+                            PtexErrorHandler* errorHandler=nullptr);
 
     /** Open an existing texture file for writing.
 
@@ -844,12 +846,14 @@ class PtexWriter {
         open() were used.  If the file exists, the mesh type, data
         type, number of channels, alpha channel, and number of faces
         must agree with those stored in the file.
+        @param errorHandler Optional handler for implicit close failures. It must outlive the writer.
      */
     PTEXAPI
     static PtexWriter* edit(const char* path,
                             Ptex::MeshType mt, Ptex::DataType dt,
                             int nchannels, int alphachan, int nfaces,
-                            Ptex::String& error, bool genmipmaps=true);
+                            Ptex::String& error, bool genmipmaps=true,
+                            PtexErrorHandler* errorHandler=nullptr);
 
     /** Open an existing texture file for writing. (deprecated)
 

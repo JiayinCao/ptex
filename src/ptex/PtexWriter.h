@@ -76,6 +76,8 @@ public:
     virtual void writeMeta(const char* key, const double* value, int count);
     virtual void writeMeta(PtexMetaData* data);
 
+    void setErrorHandler(PtexErrorHandler* handler) { _errorHandler = handler; }
+
     bool ok(Ptex::String& error) {
         if (!_ok) getError(error);
         return _ok;
@@ -115,7 +117,9 @@ private:
     void flagConstantNeighorhoods();
     void storeConstValue(int faceid, const void* data, int stride, Res res);
 
+    PtexErrorHandler* _errorHandler = nullptr;
     bool _ok;                                // true if no error has occurred
+    bool _closed = false;
     std::string _error;                      // the error text (if any)
     std::string _path;                       // file path
     Header _header;                          // the file header
