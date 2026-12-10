@@ -73,6 +73,20 @@ For example, to run just the `half` tests:
         make test flags='-R half'
 
 
+## Fiber schedulers
+
+Build Ptex with `-DPTEX_CUSTOM_MUTEX_HEADER=/path/to/header.h` to use a
+scheduler-aware mutex throughout the library. The header defines or aliases
+`PTexMutex` between `PTEX_NAMESPACE_BEGIN` and `PTEX_NAMESPACE_END`. The
+type must be default constructible and provide `lock()`, `trylock()` returning
+`bool`, and `unlock()`.
+
+If an input handler suspends during file operations, the mutex must allow a
+fiber to unlock after resuming on a different thread. Its `lock()` should park
+a fiber on contention. Call Ptex from the execution context required by the
+chosen mutex.
+
+
 ## Packaging Notes
 
 Ptex's build scripts will use a hardcoded version number that may or may not

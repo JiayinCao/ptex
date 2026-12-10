@@ -531,6 +531,7 @@ PtexMainWriter::PtexMainWriter(const char* path, PtexTexture* tex,
     : _ok(true),
       _path(path),
       _genmipmaps(genmipmaps),
+      _faces(nfaces),
       _reader(0)
 {
     memset(&_header, 0, sizeof(_header));
@@ -558,7 +559,6 @@ PtexMainWriter::PtexMainWriter(const char* path, PtexTexture* tex,
     // init faceinfo and set flags to -1 to mark as uninitialized
     _faceinfo.resize(nfaces);
     for (int i = 0; i < nfaces; i++) _faceinfo[i].flags = uint8_t(-1);
-    _faces.resize(nfaces);
     _constdata.resize(nfaces*_pixelSize);
 
     if (tex) {

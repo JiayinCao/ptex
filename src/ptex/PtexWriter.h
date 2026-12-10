@@ -125,7 +125,7 @@ private:
     std::map<std::string,int> _metamap;      // for preventing duplicate keys
 
     std::vector<libdeflate_compressor*> _compressors;
-    Mutex _compressorMutex;
+    PTexMutex _compressorMutex;
 
     PtexUtils::ReduceFn* _reduceFn;
 
@@ -140,7 +140,7 @@ private:
     struct FaceRec {
         std::vector<std::vector<std::byte>> faceData; // compressed face data, including reductions
         std::vector<FaceDataHeader> fdh;  // face data headers
-        Mutex mutex;
+        PTexMutex mutex;
     };
     std::vector<FaceRec> _faces;          // compressed data for each face
 

@@ -338,7 +338,7 @@ private:
     }
 
     void* _table;
-    Mutex _lock;
+    PTexMutex _lock;
     std::vector<void*> _oldTables;
 };
 

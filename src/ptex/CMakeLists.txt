@@ -1,6 +1,12 @@
 configure_file(PtexVersion.h.in
     ${CMAKE_CURRENT_SOURCE_DIR}/PtexVersion.h @ONLY)
 
+set(PTEX_CUSTOM_MUTEX_HEADER "" CACHE FILEPATH "Header providing the Ptex mutex type")
+if(PTEX_CUSTOM_MUTEX_HEADER)
+    set_property(DIRECTORY APPEND PROPERTY COMPILE_DEFINITIONS
+        "PTEX_CUSTOM_MUTEX_HEADER=\"${PTEX_CUSTOM_MUTEX_HEADER}\"")
+endif()
+
 set(SRCS
     PtexCache.cpp
     PtexFilters.cpp
