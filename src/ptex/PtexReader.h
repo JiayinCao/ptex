@@ -42,7 +42,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
 #include <errno.h>
 #include "Ptexture.h"
 #include "PtexIO.h"
-#include "PtexStatistics.h"
 #include "PtexUtils.h"
 
 #include "PtexHashMap.h"
@@ -607,7 +606,6 @@ protected:
     void readLevel(int levelid, Level*& level);
     void readFace(int levelid, Level* level, int faceid, Res res);
     void readFaceData(FilePos pos, FaceDataHeader fdh, Res res, int levelid, FaceData*& face);
-    void recordLoadedPixels(FilePos offset, uint64_t bytes);
     void readMetaData();
     void readMetaDataBlock(MetaData* metadata, FilePos pos, int zipsize, int memsize, size_t& metaDataMemUsed);
     void readLargeMetaDataHeaders(MetaData* metadata, FilePos pos, int zipsize, int memsize, size_t& metaDataMemUsed);
@@ -660,9 +658,6 @@ protected:
     PtexInputHandler::Handle _fp;     // file pointer
     FilePos _pos;                     // current seek position
     std::string _path;                // current file path
-#ifdef PTEX_CUSTOM_STATISTICS_HEADER
-    StatisticsCollector::FileLoadHistory _loadHistory;
-#endif
     Header _header;                   // the header
     ExtHeader _extheader;             // extended header
     FilePos _faceinfopos;             // file positions of data sections

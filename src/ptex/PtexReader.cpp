@@ -106,19 +106,12 @@ PtexReader::~PtexReader()
 
 void PtexReader::prune()
 {
-#ifdef PTEX_CUSTOM_STATISTICS_HEADER
-    const size_t previousMemUsed = _memUsed;
-#endif
     if (_metadata) { delete _metadata; _metadata = 0; }
     for (std::vector<Level*>::iterator i = _levels.begin(); i != _levels.end(); ++i) {
         if (*i) { delete *i; *i = 0; }
     }
     _reductions.clear();
     _memUsed = _baseMemUsed;
-#ifdef PTEX_CUSTOM_STATISTICS_HEADER
-    if (previousMemUsed > _baseMemUsed)
-        StatisticsCollector::OnCachePruned(previousMemUsed - _baseMemUsed);
-#endif
 }
 
 
@@ -380,12 +373,11 @@ void PtexReader::readConstData()
         }
         int size = (int)size64;
         _constdata = new uint8_t[size];
-        const bool loaded = readZipBlock(_constdata, _header.constdatasize, size);
+        readZipBlock(_constdata, _header.constdatasize, size);
         if (_premultiply && _header.hasAlpha())
             PtexUtils::multalpha(_constdata, _header.nfaces, datatype(),
                                  _header.nchannels, _header.alphachan);
         increaseMemUsed(size);
-        if (loaded) recordLoadedPixels(_constdatapos, size);
     }
 }
 
@@ -637,7 +629,6 @@ void PtexReader::readFaceData(FilePos pos, FaceDataHeader fdh, Res res, int leve
     // keep new face local until fully initialized
     FaceData* newface = 0;
     size_t newMemUsed = 0;
-    uint64_t decodedBytes = 0;
 
     seek(pos);
     switch (fdh.encoding()) {
@@ -646,7 +637,7 @@ void PtexReader::readFaceData(FilePos pos, FaceDataHeader fdh, Res res, int leve
             ConstantFace* cf = new ConstantFace(_pixelsize);
             newface = cf;
             newMemUsed = sizeof(ConstantFace) + _pixelsize;
-            if (readBlock(cf->data(), _pixelsize)) decodedBytes = _pixelsize;
+            readBlock(cf->data(), _pixelsize);
             if (levelid==0 && _premultiply && _header.hasAlpha())
                 PtexUtils::multalpha(cf->data(), 1, datatype(),
                                      _header.nchannels, _header.alphachan);
@@ -676,7 +667,7 @@ void PtexReader::readFaceData(FilePos pos, FaceDataHeader fdh, Res res, int leve
             newMemUsed = sizeof(PackedFace) + unpackedSize;
             bool useNew = unpackedSize > AllocaMax;
             char* tmp = useNew ? new char [unpackedSize] : (char*) alloca(unpackedSize);
-            if (readZipBlock(tmp, fdh.blocksize(), unpackedSize)) decodedBytes = unpackedSize;
+            readZipBlock(tmp, fdh.blocksize(), unpackedSize);
             if (fdh.encoding() == enc_diffzipped)
                 PtexUtils::decodeDifference(tmp, unpackedSize, datatype());
             PtexUtils::interleave(tmp, uw * DataSize(datatype()), uw, vw,
@@ -692,19 +683,8 @@ void PtexReader::readFaceData(FilePos pos, FaceDataHeader fdh, Res res, int leve
 
     if (!newface) newface = errorData();
 
-    if (decodedBytes) recordLoadedPixels(pos, decodedBytes);
     AtomicStore(&face, newface);
     increaseMemUsed(newMemUsed);
-}
-
-void PtexReader::recordLoadedPixels(FilePos offset, uint64_t bytes)
-{
-    StatisticsCollector::GatherSampledMemory(bytes);
-#ifdef PTEX_CUSTOM_STATISTICS_HEADER
-    StatisticsCollector::GatherUniqueLoadedMemory(_loadHistory, offset, bytes);
-#else
-    (void)offset;
-#endif
 }
 
 
@@ -885,7 +865,6 @@ PtexFaceData* PtexReader::getData(int faceid, Res res)
     }
     else {
         increaseMemUsed(newMemUsed + tableNewMemUsed);
-        if (newMemUsed) StatisticsCollector::OnReductionCached(newMemUsed);
     }
     return face;
 }
@@ -1234,7 +1213,6 @@ PtexFaceData* PtexReader::TiledReducedFace::getTile(int tile)
     }
     else {
         _reader->increaseMemUsed(newMemUsed);
-        StatisticsCollector::OnReductionCached(newMemUsed);
     }
 
     return face;
