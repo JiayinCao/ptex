@@ -188,25 +188,24 @@ void PtexReaderCache::logRecentlyUsed(PtexCachedReader* reader)
         int slot = AtomicIncrement(&mruList->next)-1;
         if (slot < maxMruFiles) {
             mruList->files[slot] = reader;
-            processMru();
+            if (_mruLock.trylock()) processMru();
             return;
         }
-        // no mru slot available, process mru list and try again
-        do processMru();
-        while (_mruList->next >= maxMruFiles);
+        // Wait only when there is still no space to enqueue this release.
+        while (_mruList->next >= maxMruFiles) {
+#ifdef PTEX_CUSTOM_MUTEX_HEADER
+            _mruLock.lock();
+#else
+            if (!_mruLock.trylock()) continue;
+#endif
+            processMru();
+        }
     }
 }
 
+// Called with _mruLock held.
 void PtexReaderCache::processMru()
 {
-#ifdef PTEX_CUSTOM_MUTEX_HEADER
-    // Let the scheduler park contenders that would otherwise retry on a full list.
-    _mruLock.lock();
-#else
-    // use a non-blocking lock so we can proceed as soon as space has been freed in the mru list
-    // (which happens almost immediately in the processMru thread that has the lock)
-    if (!_mruLock.trylock()) return;
-#endif
 
     if (!_mruList->next) {
         // nothing to do
