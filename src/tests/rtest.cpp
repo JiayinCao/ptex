@@ -92,8 +92,53 @@ void DumpMetaData(PtexMetaData* meta)
     }
 }
 
+static bool CheckPruningStopsAtBudget()
+{
+    const char* paths[] = {"test.ptx", "./test.ptx", "././test.ptx"};
+    const auto loadFace = [](PtexCache& cache, const char* path) {
+        Ptex::String error;
+        PtexPtr<PtexTexture> texture(cache.get(path, error));
+        if (!texture) return false;
+        PtexPtr<PtexFaceData> data(texture->getData(0));
+        return data.get() != nullptr;
+    };
+    const auto populate = [&](PtexCache& cache) {
+        // Account for the fixed cost of all three readers before decoding.
+        for (const char* path : paths) {
+            Ptex::String error;
+            PtexPtr<PtexTexture> texture(cache.get(path, error));
+            if (!texture) return false;
+        }
+        return loadFace(cache, paths[0]) && loadFace(cache, paths[1]);
+    };
+
+    PtexPtr<PtexCache> unlimited(PtexCache::create(3, 0));
+    if (!populate(*unlimited)) return false;
+    PtexCache::Stats limit;
+    unlimited->getStats(limit);
+
+    PtexPtr<PtexCache> cache(PtexCache::create(3, size_t(limit.memUsed)));
+    if (!populate(*cache) || !loadFace(*cache, paths[2])) return false;
+    PtexCache::Stats pruned;
+    cache->getStats(pruned);
+    if (pruned.peakMemUsed <= limit.memUsed || pruned.memUsed != limit.memUsed)
+        return false;
+
+    // The second and third textures should still be resident.
+    if (!loadFace(*cache, paths[1]) || !loadFace(*cache, paths[2])) return false;
+    PtexCache::Stats reused;
+    cache->getStats(reused);
+    return reused.blockReads == pruned.blockReads;
+}
+
+
 int main(int /*argc*/, char** /*argv*/)
 {
+    if (!CheckPruningStopsAtBudget()) {
+        std::cerr << "PTex pruned more texture data than the cache budget required" << std::endl;
+        return 1;
+    }
+
     Ptex::String error;
     PtexPtr<PtexCache> c(PtexCache::create(0,0));
     c->setSearchPath("foo/bar:.");

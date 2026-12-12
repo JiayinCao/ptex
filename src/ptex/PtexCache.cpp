@@ -271,24 +271,18 @@ void PtexReaderCache::pruneFilesIfNeeded()
 
 void PtexReaderCache::pruneDataIfNeeded()
 {
-    size_t memUsedChangeTotal = 0;
     while (_memUsed > _maxMem) {
-        // prune one texture not currently in use, and then check again
         _mruLock.lock();
-        PtexCachedReader* reader = _activeFiles.pop();
+        // Another pruner may have brought the cache back under budget.
+        PtexCachedReader* reader = _memUsed > _maxMem ? _activeFiles.pop() : nullptr;
         _mruLock.unlock();
-        if (!reader) {
-            // no inactive texture available to prune
-            break;
-        }
+        if (!reader) break;
+
         size_t memUsedChange;
         if (reader->tryPrune(memUsedChange)) {
-            // Note: after clearing, memUsedChange is negative
-            memUsedChangeTotal += memUsedChange;
+            // Credit the eviction before selecting another texture.
+            adjustMemUsed(memUsedChange);
         }
-    }
-    if (memUsedChangeTotal) {
-        adjustMemUsed(memUsedChangeTotal);
     }
 }
 
